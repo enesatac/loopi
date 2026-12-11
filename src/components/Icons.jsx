@@ -56,3 +56,6 @@ export const Search = (p) => (
 export const External = (p) => (
   <svg {...base} {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></svg>
 )
+export const Scan = (p) => (
+  <svg {...base} {...p}><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5" /><rect x="8" y="8" width="8" height="8" rx="1.5" /></svg>
+)

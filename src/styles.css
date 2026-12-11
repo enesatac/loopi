@@ -330,7 +330,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .minioffers li span { font-size: 0.875rem; color: var(--mocha); }
 .minioffers__time { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--butter); color: var(--espresso) !important; flex: none; }
 
-.mycard__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mycard__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .mycard__stats div { display: grid; padding: 16px 18px; background: var(--latte); border-radius: var(--r-panel); }
 .mycard__stats strong { font-size: 1.75rem; letter-spacing: -0.03em; line-height: 1.1; }
 .mycard__stats span { font-size: 0.875rem; color: var(--mocha); }
@@ -381,14 +381,15 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .feed__dot--reward { background: var(--butter); box-shadow: 0 0 0 2px #E8B83A inset; }
 .feed__dot--redeem { background: var(--espresso); }
 .feed__dot--join { background: var(--mint); }
+.feed__dot--unstamp { background: transparent; box-shadow: 0 0 0 1.5px var(--mocha) inset; }
 .feed__text { flex: 1; min-width: 0; }
 .feed__time { color: var(--mocha); font-size: 0.8125rem; white-space: nowrap; }
 .rows { margin-bottom: 4px; }
 .rows li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
 .rows li:last-child { border-bottom: 0; margin-bottom: 8px; }
 
-.desk { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
-.desk__list { display: grid; gap: 12px; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.desk__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .searchbox { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 52px; }
 .searchbox svg { color: var(--mocha); flex: none; }
 .searchbox input { border: 0; outline: 0; background: none; flex: 1; font-size: 1.0625rem; min-width: 0; }
@@ -495,4 +496,57 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .btn--dark:disabled { background: var(--latte); color: var(--mocha); opacity: 1; }
 @media (max-width: 560px) {
   .desk__actions .btn--xl { flex: none; width: 100%; }
+}
+
+/* ================================================================
+   Kasa: kamerayla QR okutma
+   ================================================================ */
+.desk__search { display: flex; gap: 8px; }
+.desk__search .searchbox { flex: 1; min-width: 0; }
+.desk__scan { height: 52px; padding: 0 18px; border-radius: var(--r-input); }
+
+.scanner {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px;
+  background: rgba(43, 27, 20, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.scanner__sheet {
+  width: min(440px, 100%); display: grid; gap: 14px; padding: 18px;
+  background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-lg);
+}
+.scanner__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.scanner__view {
+  position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden;
+  background: var(--espresso); display: grid; place-items: center;
+}
+.scanner__view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 300ms; }
+.scanner__view.is-live video { opacity: 1; }
+.scanner__msg { position: relative; color: rgba(255, 255, 255, 0.82); text-align: center; padding: 28px; font-size: 0.9375rem; line-height: 1.45; max-width: 32ch; }
+/* QR'ın duracağı yer: dört köşe ve dışı hafif karartılmış */
+.scanner__frame { position: absolute; inset: 18%; border-radius: 14px; box-shadow: 0 0 0 999px rgba(43, 27, 20, 0.35); }
+.scanner__frame i { position: absolute; width: 28px; height: 28px; border: 0 solid #fff; }
+.scanner__frame i:nth-child(1) { top: -2px; left: -2px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 14px; }
+.scanner__frame i:nth-child(2) { top: -2px; right: -2px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 14px; }
+.scanner__frame i:nth-child(3) { bottom: -2px; left: -2px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 14px; }
+.scanner__frame i:nth-child(4) { bottom: -2px; right: -2px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 14px; }
+.scanner__hint { font-size: 0.9375rem; color: var(--mocha); text-align: center; min-height: 1.45em; }
+.scanner__hint.is-warn { color: var(--accent-ink); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .scanner { place-items: end center; padding: 0; }
+  .scanner__sheet { border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .desk__scan { padding: 0 14px; }
+}
+
+/* kasa: kart geçmişi ve mühür silme */
+.desk__history { display: flex; margin: 0; padding: 2px 4px; }
+.desk__history div { flex: 1; display: grid; gap: 1px; }
+.desk__history div + div { padding-left: 14px; border-left: 1px solid var(--line); margin-left: 14px; }
+.desk__history dt { font-size: 0.8125rem; color: var(--mocha); }
+.desk__history dd { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.desk__undo { justify-self: center; padding: 6px 10px; font-size: 0.9375rem; font-weight: 600; color: var(--accent-ink); border-radius: 8px; }
+.desk__undo:hover:not(:disabled) { background: var(--accent-soft); }
+.desk__undo:disabled { color: var(--mocha); opacity: 0.7; cursor: default; }
+@media (max-width: 560px) {
+  .mycard__stats div { padding: 14px; }
+  .mycard__stats strong { font-size: 1.5rem; }
 }

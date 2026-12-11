@@ -96,7 +96,7 @@ function MyCard() {
         </p>
       </div>
 
-      <StampCard filled={me.stamps} goal={venue.stampGoal} venue={venue.name} reward={venue.reward} code={me.code} qr={memberQr(me)} />
+      <StampCard key={me.completed} filled={me.stamps} goal={venue.stampGoal} venue={venue.name} reward={venue.reward} code={me.code} qr={memberQr(me)} />
       <p className="mycard__tip">Kartına dokun, arkasındaki QR'ı kasada okut. Üye kodun ya da telefon numaran da yeter.</p>
 
       <AnimatePresence>
@@ -155,8 +155,9 @@ function MyCard() {
       )}
 
       <div className="mycard__stats">
+        <div><strong>{me.completed}</strong><span>dolan kart</span></div>
         <div><strong>{me.redeemed}</strong><span>kullanılan ödül</span></div>
-        <div><strong>{me.redeemed * venue.stampGoal + me.stamps + me.rewards * venue.stampGoal}</strong><span>toplam mühür</span></div>
+        <div><strong>{me.totalStamps}</strong><span>toplam mühür</span></div>
       </div>
 
       <button className="link" onClick={signOut}>Bu cihazda kartımdan çık</button>

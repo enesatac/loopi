@@ -8,7 +8,10 @@ export default function Dashboard() {
   const { state } = useStore()
   const { customers, activity, campaigns } = state
   const since = Date.now() - WEEK
-  const weekStamps = activity.filter((a) => a.type === 'stamp' && a.t > since).reduce((s, a) => s + (a.n || 1), 0)
+  // Silinen mühürler haftalık sayıdan düşülür
+  const weekStamps = activity
+    .filter((a) => (a.type === 'stamp' || a.type === 'unstamp') && a.t > since)
+    .reduce((s, a) => s + (a.type === 'unstamp' ? -1 : a.n || 1), 0)
   const weekRedeem = activity.filter((a) => a.type === 'redeem' && a.t > since).length
   const subs = customers.filter((c) => c.subscribed).length
   const live = liveCampaigns(campaigns)
@@ -16,7 +19,7 @@ export default function Dashboard() {
   const close = [...customers].filter((c) => c.stamps >= state.venue.stampGoal - 2 || c.rewards > 0).slice(0, 5)
 
   const verb = (a) =>
-    ({ stamp: `${a.n || 1} mühür aldı`, reward: 'kartını doldurdu', redeem: 'ödülünü kullandı', join: 'karta katıldı' })[a.type]
+    ({ stamp: `${a.n || 1} mühür aldı`, reward: 'kartını doldurdu', redeem: 'ödülünü kullandı', join: 'karta katıldı', unstamp: 'kartından 1 mühür silindi' })[a.type]
 
   return (
     <div className="page">

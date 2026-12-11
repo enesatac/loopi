@@ -120,10 +120,10 @@ function seed() {
       },
     ],
     customers: [
-      { id: 'c1', name: 'Deniz Y.', phone: '5321112233', code: '4821', stamps: 7, rewards: 0, redeemed: 2, subscribed: true, joinedAt: now - 60 * DAY },
-      { id: 'c2', name: 'Ece K.', phone: '5334445566', code: '1907', stamps: 3, rewards: 1, redeemed: 0, subscribed: true, joinedAt: now - 21 * DAY },
-      { id: 'c3', name: 'Mert A.', phone: '5427778899', code: '3360', stamps: 9, rewards: 0, redeemed: 4, subscribed: false, joinedAt: now - 120 * DAY },
-      { id: 'c4', name: 'Selin T.', phone: '5051230000', code: '7714', stamps: 1, rewards: 0, redeemed: 0, subscribed: true, joinedAt: now - 2 * DAY },
+      { id: 'c1', name: 'Deniz Y.', phone: '5321112233', code: '4821', stamps: 7, rewards: 0, redeemed: 2, completed: 2, totalStamps: 27, subscribed: true, joinedAt: now - 60 * DAY },
+      { id: 'c2', name: 'Ece K.', phone: '5334445566', code: '1907', stamps: 3, rewards: 1, redeemed: 0, completed: 1, totalStamps: 13, subscribed: true, joinedAt: now - 21 * DAY },
+      { id: 'c3', name: 'Mert A.', phone: '5427778899', code: '3360', stamps: 9, rewards: 0, redeemed: 4, completed: 4, totalStamps: 49, subscribed: false, joinedAt: now - 120 * DAY },
+      { id: 'c4', name: 'Selin T.', phone: '5051230000', code: '7714', stamps: 1, rewards: 0, redeemed: 0, completed: 0, totalStamps: 1, subscribed: true, joinedAt: now - 2 * DAY },
     ],
     activity: [
       { id: uid(), t: now - 25 * 60e3, type: 'stamp', customerId: 'c1', n: 1 },
@@ -135,10 +135,28 @@ function seed() {
   }
 }
 
+/*
+  Müşteri sayaçları:
+  stamps: şu anki karttaki mühür, rewards: kazanılıp henüz kullanılmamış ödül,
+  redeemed: kullanılan ödül, completed: kaç kez kart doldu, totalStamps: bugüne kadarki net mühür.
+  Eski kayıtlarda completed/totalStamps yoksa mevcut sayılardan tahmin edilir.
+*/
+function migrate(s) {
+  const goal = s.venue?.stampGoal || 10
+  return {
+    ...s,
+    customers: (s.customers || []).map((c) => ({
+      ...c,
+      completed: c.completed ?? (c.rewards || 0) + (c.redeemed || 0),
+      totalStamps: c.totalStamps ?? ((c.rewards || 0) + (c.redeemed || 0)) * goal + (c.stamps || 0),
+    })),
+  }
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) return migrate(JSON.parse(raw))
   } catch {
     /* bozuk veri: tohumla yeniden başla */
   }
@@ -163,7 +181,7 @@ export function StoreProvider({ children }) {
   // Başka sekmede (ör. kasada) basılan mühür bu sekmeye anında düşer
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === KEY && e.newValue) setState(JSON.parse(e.newValue))
+      if (e.key === KEY && e.newValue) setState(migrate(JSON.parse(e.newValue)))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -182,7 +200,7 @@ export function StoreProvider({ children }) {
         const clean = normalizePhone(phone)
         const existing = stateRef.current.customers.find((c) => c.phone === clean)
         if (existing) return existing.id
-        const c = { id: uid(), name: name.trim(), phone: clean, code: code4(), stamps: 0, rewards: 0, redeemed: 0, subscribed: true, joinedAt: Date.now() }
+        const c = { id: uid(), name: name.trim(), phone: clean, code: code4(), stamps: 0, rewards: 0, redeemed: 0, completed: 0, totalStamps: 0, subscribed: true, joinedAt: Date.now() }
         setState((s) => ({ ...s, customers: [c, ...s.customers], activity: log(s, { type: 'join', customerId: c.id }) }))
         return c.id
       },
@@ -197,12 +215,36 @@ export function StoreProvider({ children }) {
             if (c.id !== customerId) return c
             const total = c.stamps + n
             earned = Math.floor(total / goal)
-            return { ...c, stamps: total % goal, rewards: c.rewards + earned }
+            return {
+              ...c,
+              stamps: total % goal,
+              rewards: c.rewards + earned,
+              completed: c.completed + earned,
+              totalStamps: c.totalStamps + n,
+            }
           })
           let activity = log(s, { type: 'stamp', customerId, n })
           if (earned) activity = [{ id: uid(), t: Date.now() + 1, type: 'reward', customerId }, ...activity]
           return { ...s, customers, activity }
         }),
+
+      // Yanlışlıkla basılan mührü geri alır. Son mühür kartı doldurduysa ve ödül henüz
+      // kullanılmadıysa doldurmayı da geri alır. Kullanılmış bir ödülün mühürleri geri alınamaz.
+      removeStamp: (customerId) => {
+        const c = stateRef.current.customers.find((x) => x.id === customerId)
+        if (!canRemoveStamp(c)) return false
+        setState((s) => {
+          const goal = s.venue.stampGoal
+          const customers = s.customers.map((x) => {
+            if (x.id !== customerId) return x
+            const next = { ...x, totalStamps: Math.max(0, x.totalStamps - 1) }
+            if (x.stamps > 0) return { ...next, stamps: x.stamps - 1 }
+            return { ...next, stamps: goal - 1, rewards: x.rewards - 1, completed: Math.max(0, x.completed - 1) }
+          })
+          return { ...s, customers, activity: log(s, { type: 'unstamp', customerId }) }
+        })
+        return true
+      },
 
       redeem: (customerId) =>
         setState((s) => ({
@@ -238,6 +280,9 @@ export const useStore = () => useContext(StoreContext)
 
 /* ---------- yardımcılar ---------- */
 
+// Silinecek mühür var mı: karttaki mühür ya da kullanılmamış bir ödülün son mührü
+export const canRemoveStamp = (c) => !!c && (c.stamps > 0 || c.rewards > 0)
+
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 export const todayIndex = () => (new Date().getDay() + 6) % 7
 
@@ -268,7 +313,17 @@ export function timeAgo(t) {
   return `${Math.round(h / 24)} gün önce`
 }
 
-// Müşterinin kartının arkasındaki QR'ın içeriği. Mekan kimliği (venueId) gelince burası değişecek.
-export const memberQr = (c) => `loopi:mola-kahve:${c.id}`
+// Müşterinin kartının arkasındaki QR'ın içeriği: loopi:<mekan>:<müşteri id>.
+// Mekan kimliği (venueId) veriye eklenince VENUE_SLUG yerine o kullanılacak.
+const VENUE_SLUG = 'mola-kahve'
+export const memberQr = (c) => `loopi:${VENUE_SLUG}:${c.id}`
+
+// Kasada okutulan QR'dan müşteri id'sini çıkarır. Loopi'nin ya da bu mekanın QR'ı değilse sebebiyle döner.
+export function parseMemberQr(text) {
+  const m = /^loopi:([^:]+):([\w-]+)$/.exec(String(text).trim())
+  if (!m) return { error: 'foreign' }
+  if (m[1] !== VENUE_SLUG) return { error: 'other-venue' }
+  return { id: m[2] }
+}
 
 export const formatPhone = (p) => p.replace(/(\d{3})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4')
